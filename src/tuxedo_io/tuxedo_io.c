@@ -314,11 +314,24 @@ static long clevo_ioctl_interface(struct file *file, unsigned int cmd, unsigned 
 			copy_result = copy_to_user((int32_t *) arg, &result, sizeof(result));
 			break;
 		case R_CL_FANINFO2:
-			status = clevo_evaluate_method(CLEVO_CMD_GET_FANINFO2, 0, &result);
+			if (dmi_match(DMI_BOARD_NAME, "V7xxTUx")) {
+				// Aura Gen5 Intel "one fan mode": other FANINFO calls should yield "not available"
+				// setting temp value byte <= 1 does it for this implementation as it's the current
+				// condition for temp sensor detect emulating previous hardware response behaviour
+				result = 0;
+				status = 0;
+			} else {
+				status = clevo_evaluate_method(CLEVO_CMD_GET_FANINFO2, 0, &result);
+			}
 			copy_result = copy_to_user((int32_t *) arg, &result, sizeof(result));
 			break;
 		case R_CL_FANINFO3:
-			status = clevo_evaluate_method(CLEVO_CMD_GET_FANINFO3, 0, &result);
+			if (dmi_match(DMI_BOARD_NAME, "V7xxTUx")) {
+				result = 0;
+				status = 0;
+			} else {
+				status = clevo_evaluate_method(CLEVO_CMD_GET_FANINFO3, 0, &result);
+			}
 			copy_result = copy_to_user((int32_t *) arg, &result, sizeof(result));
 			break;
 		/*case R_CL_FANINFO4:
@@ -348,16 +361,29 @@ static long clevo_ioctl_interface(struct file *file, unsigned int cmd, unsigned 
 			copy_result = copy_from_user(&argument, (int32_t *) arg, sizeof(argument));
 
 			// Don't allow vallues between fan-off and minimum fan-on-speed
-			u8 fanspeeds[3] = { argument & 0xff, argument >> 8 & 0xff, argument >> 16 & 0xff };
-			for (i = 0; i < 3; ++i) {
+			u8 fanspeeds[4] = {
+				argument & 0xff,
+				argument >> 8 & 0xff,
+				argument >> 16 & 0xff,
+				argument >> 24 & 0xff };
+
+			for (i = 0; i < 4; ++i) {
 				if (fanspeeds[i] < FAN_ON_MIN_SPEED_PERCENT * NB01_FAN_SPEED_MAX / 2 / 100)
 					fanspeeds[i] = 0;
 				else if (fanspeeds[i] < FAN_ON_MIN_SPEED_PERCENT * NB01_FAN_SPEED_MAX / 100)
 					fanspeeds[i] = FAN_ON_MIN_SPEED_PERCENT * NB01_FAN_SPEED_MAX / 100;
 			}
+
+			if (dmi_match(DMI_BOARD_NAME, "V7xxTUx")) {
+				// Aura Gen5 (two fans) "one fan mode":
+				// setting fourth entry (fan 2) to same value as first entry (fan 1)
+				fanspeeds[3] = fanspeeds[0];
+			}
+
 			argument = fanspeeds[0];
 			argument |= fanspeeds[1] << 8;
 			argument |= fanspeeds[2] << 16;
+			argument |= fanspeeds[3] << 24;
 
 			clevo_evaluate_method(CLEVO_CMD_SET_FANSPEED_VALUE, argument, &result);
 			// Note: Delay needed to let hardware catch up with the written value.
