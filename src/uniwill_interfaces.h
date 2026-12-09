@@ -46,9 +46,11 @@
 
 typedef int (uniwill_read_ec_ram_t)(u16, u8*);
 typedef int (uniwill_read_ec_ram_with_retry_t)(u16, u8*, int);
+typedef int (uniwill_read_ec_ram_sel_t)(u16, u8*, bool);
 typedef int (uniwill_write_ec_ram_t)(u16, u8);
 typedef int (uniwill_wmi_evaluate_t)(u8 function, u32 arg, u32 *return_buffer);
 typedef int (uniwill_write_ec_ram_with_retry_t)(u16, u8, int);
+typedef int (uniwill_write_ec_ram_sel_t)(u16, u8, bool);
 typedef void (uniwill_event_callb_t)(u32);
 
 // UW_EC_REG_* known relevant EC address exposing some information or function
@@ -124,6 +126,8 @@ struct uniwill_interface_t {
 	uniwill_read_ec_ram_t *read_ec_ram;
 	uniwill_write_ec_ram_t *write_ec_ram;
 	uniwill_wmi_evaluate_t *wmi_evaluate;
+	uniwill_read_ec_ram_sel_t *read_ec_ram_sel;
+	uniwill_write_ec_ram_sel_t *write_ec_ram_sel;
 };
 
 int uniwill_add_interface(struct uniwill_interface_t *new_interface);
@@ -131,6 +135,8 @@ int uniwill_remove_interface(struct uniwill_interface_t *interface);
 uniwill_read_ec_ram_t uniwill_read_ec_ram;
 uniwill_write_ec_ram_t uniwill_write_ec_ram;
 uniwill_wmi_evaluate_t uniwill_wmi_evaluate;
+uniwill_read_ec_ram_sel_t uniwill_read_ec_ram_sel;
+uniwill_write_ec_ram_sel_t uniwill_write_ec_ram_sel;
 uniwill_write_ec_ram_with_retry_t uniwill_write_ec_ram_with_retry;
 uniwill_read_ec_ram_with_retry_t uniwill_read_ec_ram_with_retry;
 int uniwill_get_active_interface_id(char **id_str);

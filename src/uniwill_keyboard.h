@@ -141,6 +141,22 @@ int uniwill_read_ec_ram_with_retry(u16 address, u8 *data, int retries)
 }
 EXPORT_SYMBOL(uniwill_read_ec_ram_with_retry);
 
+int uniwill_read_ec_ram_sel(u16 address, u8 *data, bool uniwill_ec_direct_overwrite)
+{
+	int status;
+
+	if (!IS_ERR_OR_NULL(uniwill_interfaces.wmi))
+		status = uniwill_interfaces.wmi->read_ec_ram_sel(address, data,
+								 uniwill_ec_direct_overwrite);
+	else {
+		pr_err("no active interface while read addr 0x%04x\n", address);
+		status = -EIO;
+	}
+
+	return status;
+}
+EXPORT_SYMBOL(uniwill_read_ec_ram_sel);
+
 static int uniwill_read_ec_ram_u16(u16 hibyte_address, u16 lobyte_address, u16 *data) {
 	int result;
 	u8 hi, lo;
@@ -193,6 +209,22 @@ int uniwill_write_ec_ram_with_retry(u16 address, u8 data, int retries)
 	return status;
 }
 EXPORT_SYMBOL(uniwill_write_ec_ram_with_retry);
+
+int uniwill_write_ec_ram_sel(u16 address, u8 data, bool uniwill_ec_direct_overwrite)
+{
+	int status;
+
+	if (!IS_ERR_OR_NULL(uniwill_interfaces.wmi))
+		status = uniwill_interfaces.wmi->write_ec_ram_sel(address, data,
+								  uniwill_ec_direct_overwrite);
+	else {
+		pr_err("no active interface while write addr 0x%04x data 0x%02x\n", address, data);
+		status = -EIO;
+	}
+
+	return status;
+}
+EXPORT_SYMBOL(uniwill_write_ec_ram_sel);
 
 
 int uniwill_wmi_evaluate(u8 function, u32 arg, u32 *return_buffer)

@@ -38,8 +38,8 @@
 #define UNIWILL_EC_BIT_CFLG	3
 #define UNIWILL_EC_BIT_DRDY	7
 
-#define UW_EC_BUSY_WAIT_CYCLES	30
-#define UW_EC_BUSY_WAIT_DELAY	15
+#define UW_EC_BUSY_WAIT_CYCLES 30
+#define UW_EC_BUSY_WAIT_DELAY  15
 
 static bool uniwill_ec_direct = false;
 
@@ -271,7 +271,7 @@ static int uw_ec_write_addr_direct(u8 addr_low, u8 addr_high, u8 data_low, u8 da
 	return result;
 }
 
-static int uw_wmi_read_ec_ram(u16 addr, u8 *data)
+static int uw_wmi_read_ec_ram_sel(u16 addr, u8 *data, bool uniwill_ec_direct_overwrite)
 {
 	int result;
 	u8 addr_low, addr_high;
@@ -283,7 +283,7 @@ static int uw_wmi_read_ec_ram(u16 addr, u8 *data)
 	addr_low = addr & 0xff;
 	addr_high = (addr >> 8) & 0xff;
 
-	if (uniwill_ec_direct) {
+	if (uniwill_ec_direct_overwrite) {
 		result = uw_ec_read_addr_direct(addr_low, addr_high, &output);
 	} else {
 		result = uw_ec_read_addr_wmi(addr_low, addr_high, &output);
@@ -293,7 +293,13 @@ static int uw_wmi_read_ec_ram(u16 addr, u8 *data)
 	return result;
 }
 
-static int uw_wmi_write_ec_ram(u16 addr, u8 data)
+
+static int uw_wmi_read_ec_ram(u16 addr, u8 *data)
+{
+	return uw_wmi_read_ec_ram_sel(addr, data, uniwill_ec_direct);
+}
+
+static int uw_wmi_write_ec_ram_sel(u16 addr, u8 data, bool uniwill_ec_direct_overwrite)
 {
 	int result;
 	u8 addr_low, addr_high, data_low, data_high;
@@ -304,7 +310,7 @@ static int uw_wmi_write_ec_ram(u16 addr, u8 data)
 	data_low = data;
 	data_high = 0x00;
 
-	if (uniwill_ec_direct)
+	if (uniwill_ec_direct_overwrite)
 		result = uw_ec_write_addr_direct(addr_low, addr_high, data_low, data_high, &output);
 	else
 		result = uw_ec_write_addr_wmi(addr_low, addr_high, data_low, data_high, &output);
@@ -312,11 +318,18 @@ static int uw_wmi_write_ec_ram(u16 addr, u8 data)
 	return result;
 }
 
+static int uw_wmi_write_ec_ram(u16 addr, u8 data)
+{
+	return uw_wmi_write_ec_ram_sel(addr, data, uniwill_ec_direct);
+}
+
 struct uniwill_interface_t uniwill_wmi_interface = {
 	.string_id = UNIWILL_INTERFACE_WMI_STRID,
 	.read_ec_ram = uw_wmi_read_ec_ram,
 	.write_ec_ram = uw_wmi_write_ec_ram,
-	.wmi_evaluate = uw_wmi_ec_evaluate
+	.wmi_evaluate = uw_wmi_ec_evaluate,
+	.read_ec_ram_sel = uw_wmi_read_ec_ram_sel,
+	.write_ec_ram_sel = uw_wmi_write_ec_ram_sel,
 };
 
 #if LINUX_VERSION_CODE < KERNEL_VERSION(5, 3, 0)
