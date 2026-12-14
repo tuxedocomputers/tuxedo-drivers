@@ -1660,6 +1660,9 @@ static int has_universal_ec_fan_control(void) {
 		|| dmi_match(DMI_BOARD_NAME, "XxAR4NAx")
 		|| dmi_match(DMI_BOARD_NAME, "X6FR5xxY")
 		|| dmi_match(DMI_BOARD_NAME, "X5AR45xS")
+		|| dmi_match(DMI_BOARD_NAME, "XxHP4NAx")
+		|| dmi_match(DMI_BOARD_NAME, "XxKK4NAx_XxSP4NAx")
+		|| dmi_match(DMI_BOARD_NAME, "XxGP4NAx")
 	;
 
 	if (universal_fan_control_exception) {
@@ -1761,8 +1764,6 @@ struct uniwill_device_features_t *uniwill_get_device_features(void)
 		|| dmi_match(DMI_PRODUCT_SKU, "STELLSL15A06")
 		|| dmi_match(DMI_BOARD_NAME, "GXxMRXx")
 		|| dmi_match(DMI_BOARD_NAME, "GXxHRXx")
-		|| dmi_match(DMI_BOARD_NAME, "XxHP4NAx")
-		|| dmi_match(DMI_BOARD_NAME, "XxKK4NAx_XxSP4NAx")
 		|| dmi_match(DMI_BOARD_NAME, "X5KK45xS_X5SP45xS")
 		|| dmi_match(DMI_BOARD_NAME, "X6KK45xU_X6SP45xU")
 		|| dmi_match(DMI_BOARD_NAME, "X6AR55xU")
@@ -1906,6 +1907,7 @@ static u8 direct_fan_control_current_value_fan0_suspend_save = 0;
 static u8 direct_fan_control_current_value_fan1_suspend_save = 0;
 static bool fans_initialized = false;
 static bool direct_fan_control_started = false;
+static bool direct_fan_control_starting = false;
 static bool direct_fan_control_suspend = false;
 static void restart_direct_fan_control_work_handler(struct work_struct *work);
 static DECLARE_DELAYED_WORK(direct_fan_control_restart_delayed_work, restart_direct_fan_control_work_handler);
@@ -1990,23 +1992,54 @@ static void restart_direct_fan_control_work_handler(struct work_struct *work)
 	int i;
 	u16 addr_fan0 = 0x1804;
 	u16 addr_fan1 = 0x1809;
+	int timeout_seconds = 50 * 60; // default long reset time
 
-	pr_debug("restart fan control\n");
+	bool timer_short_reset = false
+		|| dmi_match(DMI_BOARD_NAME, "XxHP4NAx")
+		|| dmi_match(DMI_BOARD_NAME, "XxKK4NAx_XxSP4NAx")
+		|| dmi_match(DMI_BOARD_NAME, "XxGP4NAx")
+	;
+	bool timer_long_reset = false
+		|| timer_short_reset
+	;
 
-	set_full_fan_mode(false);
-	msleep(10);
-	set_full_fan_mode(true);
+	if (timer_short_reset)
+		timeout_seconds = 20;
 
-	// Attempt to write both fans as quick as possible before complete ramp-up
-	pr_debug("prevent ramp-up start\n");
-	for (i = 0; i < 10; ++i) {
-		uniwill_write_ec_ram(addr_fan0, direct_fan_control_current_value_fan0 & 0xff);
-		uniwill_write_ec_ram(addr_fan1, direct_fan_control_current_value_fan1 & 0xff);
+	if (timer_long_reset && direct_fan_control_started) {
+		pr_debug("restart fan control counters\n");
+		// Reset long counter
+		uniwill_write_ec_ram(0x085f, 0x00);
+		if (timer_short_reset) {
+			// Reset short counters
+			uniwill_write_ec_ram(0x9168, 0xff);
+			uniwill_write_ec_ram(0x9169, 0xff);
+		}
+	} else {
+		pr_debug("restart fan control\n");
+		set_full_fan_mode(false);
 		msleep(10);
-	}
-	pr_debug("prevent ramp-up done\n");
+		set_full_fan_mode(true);
 
-	schedule_delayed_work(&direct_fan_control_restart_delayed_work, msecs_to_jiffies(50 * 60 * 1000));
+		// Attempt to write both fans as quick as possible before complete ramp-up
+		pr_debug("prevent ramp-up start\n");
+		for (i = 0; i < 10; ++i) {
+			if (timer_short_reset) {
+				// Reset short counters
+				uniwill_write_ec_ram(0x9168, 0xff);
+				uniwill_write_ec_ram(0x9169, 0xff);
+			}
+			uniwill_write_ec_ram(addr_fan0, direct_fan_control_current_value_fan0 & 0xff);
+			uniwill_write_ec_ram(addr_fan1, direct_fan_control_current_value_fan1 & 0xff);
+			msleep(10);
+		}
+		pr_debug("prevent ramp-up done\n");
+	}
+
+	direct_fan_control_started = true;
+	direct_fan_control_starting = false;
+
+	schedule_delayed_work(&direct_fan_control_restart_delayed_work, msecs_to_jiffies(timeout_seconds * 1000));
 }
 
 static int direct_fan_control(u32 fan_index, u8 fan_speed, bool prevent_rampup)
@@ -2025,8 +2058,8 @@ static int direct_fan_control(u32 fan_index, u8 fan_speed, bool prevent_rampup)
 		return -EINVAL;
 	}
 
-	if (prevent_rampup && !direct_fan_control_started) {
-		direct_fan_control_started = true;
+	if (prevent_rampup && !direct_fan_control_started && !direct_fan_control_starting) {
+		direct_fan_control_starting = true;
 		schedule_delayed_work(&direct_fan_control_restart_delayed_work, 0);
 	} else {
 		uniwill_write_ec_ram(addr_for_fan, fan_speed & 0xff);
