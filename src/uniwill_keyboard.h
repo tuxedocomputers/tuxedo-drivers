@@ -750,6 +750,9 @@ static int uw_has_charging_profile(bool *status)
 		|| dmi_match(DMI_BOARD_NAME, "LAPQC71A")
 		|| dmi_match(DMI_BOARD_NAME, "LAPQC71B")
 		|| dmi_match(DMI_PRODUCT_NAME, "A60 MUV")
+		// Devices chosen not to expose feature for example due to
+		// buggy behaviour
+		|| dmi_match(DMI_BOARD_NAME, "XxGP4NAx")
 	;
 
 	if (not_supported_device) {
