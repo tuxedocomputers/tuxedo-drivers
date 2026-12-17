@@ -970,6 +970,8 @@ static int is_auto_boot_and_powershare_supported(bool *status)
 		  dmi_match(DMI_BOARD_NAME, "XxHP4NAx") ||
 		  dmi_match(DMI_BOARD_NAME, "XxKK4NAx_XxSP4NAx") ||
 		  dmi_match(DMI_BOARD_NAME, "XxAR4NAx") ||
+		  // IBP Gen11
+		  dmi_match(DMI_BOARD_NAME, "XxGP4NAx") ||
 
 		  // Stellaris Gen6
 		  dmi_match(DMI_BOARD_NAME, "GM6IXxB_MB1") ||
