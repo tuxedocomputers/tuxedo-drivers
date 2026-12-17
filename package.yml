@@ -184,6 +184,13 @@ pkg_scripts:
         rm -rf /usr/src/tuxedo-drivers-4.21.2
 
 changelog:
+  - version: "4.26.0"
+    author: "Werner Sembach"
+    date: 2026-12-17 22:19:00
+    entries:
+      - Add IBP Gen11 AMD support
+      - Add Aura Gen5 Intel support
+      - Adjust direct fan control for newer devices
   - version: "4.25.2"
     author: "Werner Sembach"
     date: 2026-11-13 15:52:00
