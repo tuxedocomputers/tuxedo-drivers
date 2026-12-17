@@ -184,6 +184,11 @@ pkg_scripts:
         rm -rf /usr/src/tuxedo-drivers-4.21.2
 
 changelog:
+  - version: "4.26.1"
+    author: "Werner Sembach"
+    date: 2026-12-17 22:32:00
+    entries:
+      - Adjust direct fan control timings to avoid fan ramp up
   - version: "4.26.0"
     author: "Werner Sembach"
     date: 2026-12-17 22:19:00
