@@ -2056,20 +2056,20 @@ static void restart_direct_fan_control_work_handler(struct work_struct *work)
 	} else {
 		pr_debug("restart fan control\n");
 		set_full_fan_mode(false);
-		msleep(10);
+		msleep(1);
 		set_full_fan_mode(true);
 
 		// Attempt to write both fans as quick as possible before complete ramp-up
 		pr_debug("prevent ramp-up start\n");
-		for (i = 0; i < 10; ++i) {
+		for (i = 0; i < 50; ++i) {
 			if (timer_short_reset) {
 				// Reset short counters
 				uniwill_write_ec_ram(0x9168, 0xff);
 				uniwill_write_ec_ram(0x9169, 0xff);
 			}
-			uniwill_write_ec_ram(addr_fan0, direct_fan_control_current_value_fan0 & 0xff);
-			uniwill_write_ec_ram(addr_fan1, direct_fan_control_current_value_fan1 & 0xff);
-			msleep(10);
+			uniwill_write_ec_ram_sel(addr_fan0, direct_fan_control_current_value_fan0 & 0xff, true);
+			uniwill_write_ec_ram_sel(addr_fan1, direct_fan_control_current_value_fan1 & 0xff, true);
+			msleep(1);
 		}
 		pr_debug("prevent ramp-up done\n");
 	}
